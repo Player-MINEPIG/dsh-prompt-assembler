@@ -1,3 +1,4 @@
+import { createSessionReader } from '../session-reader.js'
 import { presetHistoryStore } from './preset-store.js'
 import { createDeveloperMessage } from '@deepseek-ai/dsh-llm'
 import { HistoryPolicyStore, createHistoryPolicyService, createHistoryPolicyHandler, registerStandardHistoryPolicy } from '../history-policy.js'
@@ -6,7 +7,7 @@ import { HistoryPolicyStore, createHistoryPolicyService, createHistoryPolicyHand
 export function connectHistoryPolicy(ctx, { runtime, storageDir }) {
   const store = presetHistoryStore(new HistoryPolicyStore(storageDir), runtime.store)
   const inspect = async id => {
-    try { return await ctx.get('sessionController').inspect(id) }
+    try { return await createSessionReader(ctx)(id) }
     catch (error) {
       if (['SESSION_QUERY_SESSION_NOT_FOUND', 'SCOPE_CATALOG_NOT_FOUND'].includes(error.code) || error.constructor?.name === 'ApiSessionNotFound') error.status = 404
       throw error

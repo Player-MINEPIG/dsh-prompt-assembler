@@ -33,8 +33,8 @@ async function host(root, withCore, run) {
   const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'history-integrated-')), requests = [], errors = [], routes = []
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'INTEGRATION SYSTEM' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'agent-loop', 'session-query', 'typert-registry', 'api-remote-access']) {
-      await ctx.plugin((await load(`dsh-${name}`)).default, name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop', 'session-query', 'typert-registry', 'api-remote-access', 'api-gateway']) {
+      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
     }
     // Mount the real public SessionController, not an inspect stub. Unused UI/file
     // capabilities are inert fixtures and cannot access native files or services.
@@ -74,7 +74,7 @@ async function host(root, withCore, run) {
     const call = (method, path, value, headers = tokenHeaders) => invoke(handler, method, path, value, headers)
     const historyUrl = `${historyRoot}?sessionId=combined`
     const agent = (await ctx.agents.create({ sessionId: 'combined', agentOptions: { provider: 'offline', model: 'offline' } })).agent
-    const events = async () => (await ctx.sessionController.inspect(agent.id)).events
+    const events = async () => (await ctx.sessionQuery.readSession(agent.id)).events
     const turn = async value => {
       agent.followup(llm.createUserMessage({ content: [{ type: 'text', text: value }], source: { kind: 'user' } }))
       await agent.whenIdle(); assert.deepEqual(errors, [])

@@ -4,18 +4,18 @@
 
 New versions support Standard through public interfaces only. Advanced is frozen at Assembler `1.1.0` / DSH `0.2.0-rc.2`, with no commitment to later DSH versions and no core changes released with new versions.
 
-`dsh-prompt-assembler` 1.1.3 is a standalone prompt assembly plugin for **DSH `0.2.1-rc.2` / `0.2.1-rc.3`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
+`dsh-prompt-assembler` 1.2.0 is a standalone prompt assembly plugin for **DSH `0.2.2-rc.1`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
 
-Compatibility range: `>=0.2.1-rc.2 <0.2.2-0`. DSH rc.2 and rc.3 are exercised; later 0.2.1 RCs and the final release are admitted by policy, not a claim of prior validation. Reassess 0.2.2, including its prereleases.
+Compatibility range: `>=0.2.2-rc.1 <0.2.3-0`. The target is DSH 0.2.2-rc.1; later 0.2.2 RCs and the final release are admitted by policy, not a claim of prior validation. Reassess 0.2.3, including its prereleases.
 
 ## Quick start
 
-Start with a working DSH **`0.2.1-rc.2` / `0.2.1-rc.3`** Host using Node **`^22.19.0 || >=24`**. This walkthrough uses Standard mode and requires no Tavern, Memory Manager or core addon.
+Start with a working DSH **`0.2.2-rc.1`** Host using Node **`>=24.9.0`**. This walkthrough uses Standard mode and requires no Tavern, Memory Manager or core addon.
 
 1. Open **Plugins → Add plugin** in DSH. Enter this Release asset URL, then install and enable the independent Assembler.
 
    ```text
-   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.1.3/dsh-prompt-assembler-1.1.3.tgz
+   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.0/dsh-prompt-assembler-1.2.0.tgz
    ```
 
 2. Restart the Host, open a session, then go to **Plugins → Installed plugins → dsh-prompt-assembler → Configure current session**. A blank session before its first message also works.
@@ -25,7 +25,7 @@ Start with a working DSH **`0.2.1-rc.2` / `0.2.1-rc.3`** Host using Node **`^22.
 
 **Save rules** only updates the library; reapply changes to affect subsequent requests. Installation does not apply a strategy, and there is no global default. See [usage](docs/USAGE_en.md) for the full workflow and the [known limitation](docs/HISTORY_POLICY_en.md#official-trajectory-display-limitation) for standard cleanup's trajectory display behavior.
 
-[Release v1.1.3](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.1.3) provides the prebuilt `.tgz`. GitHub installation needs no npm publication. The GUI accepts the asset URL, not the Release page, and a repository URL does not select a Release asset. Source installation can use `github:Player-MINEPIG/dsh-prompt-assembler#v1.1.3`; reserve `#main` for development. See [installation](docs/INSTALLATION_en.md) for installation, upgrades and the historical advanced boundary. Advanced strategies require the optional addon and prepared protocol-1 core; missing either returns 409. See [backend behavior](docs/BACKENDS_en.md). Library-only use requires Node **`>=20`**.
+[Release v1.2.0](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.0) provides the prebuilt `.tgz`. GitHub installation needs no npm publication. The GUI accepts the asset URL, not the Release page, and a repository URL does not select a Release asset. Source installation can use `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.0`; reserve `#main` for development. See [installation](docs/INSTALLATION_en.md) for installation, upgrades and the historical advanced boundary. Advanced strategies require the optional addon and prepared protocol-1 core; missing either returns 409. See [backend behavior](docs/BACKENDS_en.md). Library-only use requires Node **`>=24.9.0`**.
 
 ## Sources and third-party extensions
 
@@ -39,7 +39,7 @@ flowchart LR
 
 The Host service `dshPromptAssembler` exposes `version`, `store`, `runtime`, `registry`, `strategies`, `registerPresets(definition)`, `attachTavern(options)` and `migrateLegacy(root)`. Shared source registration uses `dshPromptSources`; ordering uses `dshPromptStrategies`. The Tavern adapter receives source-owned public read objects; the assembler has no Tavern/Manager package dependency and does not import their internals. Third parties register dynamic modules or custom text parsers through the existing registry API. Unselected sources do not inject content.
 
-Tavern 3.1.5 and other consumers share this independent instance in the same profile. Tavern declares Assembler peer range `~1.1.3` and no longer carries or starts another runtime. Removing Tavern retains Assembler. Disabling Assembler leaves consumers that require its service waiting until that service returns. Install and enable Assembler before installing consumer plugins.
+Tavern 3.2.0 and other consumers share this independent instance in the same profile. Tavern declares Assembler peer range `~1.2.0` and no longer carries or starts another runtime. Removing Tavern retains Assembler. Disabling Assembler leaves consumers that require its service waiting until that service returns. Install and enable Assembler before installing consumer plugins.
 
 The [integration contract](docs/INTEGRATION_en.md) and [runnable example](docs/examples/notes.js) describe registration, cancellation, read leases, preview and source removal. Advanced assembly snapshots retain full request content and provenance; standard mode uses native events and body references. Removing a source does not rewrite native DSH history. Migration of legacy `assembly-presets.json` preserves the original file and old mode scopes; subsequent edits belong to the assembler store. Uninstalling preserves DSH durable history and strategy storage.
 
@@ -60,7 +60,7 @@ npm ci
 npm run check
 ```
 
-`check` covers local tests, client building and package checks. CI runs these commands on supported library Node versions. Real Host checks explicitly select stock rc.2 for native behavior and the frozen 0.2.0-rc.2 environment for historical advanced behavior. Skipped default tests do not establish Host or browser acceptance; see [verification](docs/INSTALLATION_en.md#verification). See [version history](CHANGELOG.md) for current changes.
+`check` covers local tests, client building and package checks. CI runs these commands on supported library Node versions. Real Host checks explicitly select stock 0.2.2-rc.1 for native behavior and the frozen 0.2.0-rc.2 environment for historical advanced behavior. Skipped default tests do not establish Host or browser acceptance; see [verification](docs/INSTALLATION_en.md#verification). See [version history](CHANGELOG.md) for current changes.
 
 [Third-party guide](docs/DEVELOPER_GUIDE_en.md) · [HTTP API](docs/API_en.md) · [Architecture](docs/ARCHITECTURE_en.md).
 

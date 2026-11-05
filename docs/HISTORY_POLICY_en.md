@@ -15,7 +15,7 @@ Preview backgrounds are red for removed text, blue for retained text and green f
 
 Presets without `historyPolicy` retain the legacy session policy at runtime. The editor loads and identifies that fallback, capturing it into the preset on the next save. Existing resources are not rewritten in bulk. Unconfigured policies default to disabled. Standard and optional core hooks read the applied strategy snapshot. Editor controls and read-only previews follow the draft backend; execution and direct session APIs follow the applied backend. Switching to advanced mode restores live standard placeholders before filtering the request copy.
 
-History and assembly APIs share the existing security router and browser/desktop transport. Cold-session previews use public inspect and sessions.prepare without creating an Agent. Tavern supplies the MVU example and embedding, without copying the generic engine or settings store. The `./history-policy` package export provides the Tavern example and mounting function.
+History and assembly APIs share the existing security router and browser/desktop transport. Cold-session previews use public sessionQuery.observeSession and sessions.prepare without creating an Agent. Tavern supplies the MVU example and embedding, without copying the generic engine or settings store. The `./history-policy` package export provides the Tavern example and mounting function.
 
 Actual requests use the recorded final messages. Advanced result cards reconcile history text using `metadata.historyPolicy`, while original layout and event audit remain intact. Standard provenance uses built-in replacement events and `data.historyPolicy/sourceEventSeqs`. Layout assembly precedes history filtering.
 
@@ -55,9 +55,10 @@ The original append log remains intact and can reconstruct the native transcript
 Use the public LLM factory already loaded by the Host:
 
 ```js
+import { createSessionReader } from 'dsh-prompt-assembler/session-reader'
 const stopStandard = registerStandardHistoryPolicy(ctx, {
   store,
-  readEvents: async session => (await ctx.get('sessionController').inspect(session.id)).events,
+  readEvents: async session => (await createSessionReader(ctx)(session.id)).events,
   createDeveloperMessage: hostLlm.createDeveloperMessage,
   active: agent => !runtime.requestAssemblyAvailable(agent.id), // use actual backend selection
 })
@@ -71,7 +72,7 @@ finishes before planning. `applyStandardHistory(session, context, {createDevelop
 access and serialized surface mutation. Hiding additionally requires a matching open turn/step (otherwise HISTORY_STEP_REQUIRED); idle callers may only restore. Context contains complete `events`, `policy`, optional
 `revision/cutoffSeq/pendingMessages/turn/step`; pure planning also requires `nodes/messages`.
 When a plan returns `reconcileSystem:true`, the caller must start a new request series so DSH reconciles system prompts; `applyStandardHistory` itself only writes user cleanup replacements.
-Production reads use public controller inspect; fixtures use complete in-memory Sessions.
+Production reads use shared createSessionReader(ctx), which uses public sessionQuery.observeSession and releases its lease; fixtures use complete in-memory Sessions.
 
 Create the standard service with `mode:'standard'`, advanced with `mode:'advanced'` (default). Dispatch GET/PUT according to the applied backend. Read-only previews may select a draft backend without granting execution capability. Standard previews require native
 `nodes:[...session.surface.nodes]`, effective `messages` and complete `events`. They include hidden originals
@@ -87,7 +88,7 @@ not interpreter-dependent event types. Actual standard requests derive from the 
 
 ### Official trajectory display limitation
 
-Known display defect: the official DSH `0.2.1-rc.2` / `0.2.1-rc.3` trajectory renders each empty developer placeholder
+Known display defect: the official DSH `0.2.2-rc.1` trajectory renders each empty developer placeholder
 written by standard cleanup as `CONTEXT —`, with source `dsh-prompt-assembler/history-policy`.
 Cleaning many old injections can therefore fill the list with audit rows. These rows derive to no model
 message and do not indicate lost original content; original events and cleanup evidence remain in the durable log.
@@ -161,6 +162,7 @@ confirming changed text is used without signature degradation. No remote API is 
 Existing wildcard package exports expose the new entry points:
 
 ```js
+import { createSessionReader } from 'dsh-prompt-assembler/session-reader'
 import {
   HistoryPolicyStore, registerHistoryPolicy, registerStandardHistoryPolicy, createHistoryPolicyService,
   createHistoryPolicyHandler, HISTORY_API_ROOT,
@@ -170,7 +172,7 @@ import { mountHistoryPolicyPanel } from 'dsh-prompt-assembler/history-client'
 const store = new HistoryPolicyStore(storageDir)
 const stop = registerHistoryPolicy(ctx, {
   store, runtime,
-  readEvents: async session => (await ctx.get('sessionController').inspect(session.id)).events,
+  readEvents: async session => (await createSessionReader(ctx)(session.id)).events,
   // Optional reasoningSafety: retain reasoning when adapter facts are unverified.
 })
 ctx.effect(() => stop)
@@ -183,7 +185,7 @@ layout or registry. Do not mount it on the standard path. Call its disposer on r
 
 `createHistoryPolicyService({store,readContext,reasoningSafety})` expects `readContext(sessionId)` to return
 `{messages,events,nodes?,tools?,config?,currentStepSeq?}`. Messages must come from the current native effective surface,
-not the last filtered request. Cold reads can reuse inspect + sessions.prepare without creating an Agent.
+not the last filtered request. Cold reads can reuse sessionQuery.observeSession + sessions.prepare without creating an Agent.
 Preview excludes unsent drafts and new contributions not assembled yet. Supply currentStepSeq to protect an
 active step. Preview and runtime must use the same verified reasoning contract and effective target tools.
 

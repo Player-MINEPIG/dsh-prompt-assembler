@@ -16,7 +16,7 @@ test('standalone DSH Host assembles native and third-party user text, records re
   const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'standalone-assembler-')), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { personaPrefix: 'NATIVE' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'agent-loop']) await ctx.plugin((await load(`@deepseek-ai/dsh-${name}`)).default, name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) await ctx.plugin(((await load(`@deepseek-ai/dsh-${name}`)).default ?? await load(`@deepseek-ai/dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
     ctx.on('agent/error', event => errors.push(event.error))
     class Provider extends llm.LlmAdapter {
       async resolveModel(provider, id) { return { provider, id, name: id, systemPromptUpdate: 'in-history' } }
@@ -52,7 +52,7 @@ test('standalone assembler connects Manager retrieval and applied evidence witho
   const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'assembler-manager-')), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { personaPrefix: 'NATIVE' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'agent-loop']) await ctx.plugin((await load(`@deepseek-ai/dsh-${name}`)).default, name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) await ctx.plugin(((await load(`@deepseek-ai/dsh-${name}`)).default ?? await load(`@deepseek-ai/dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
     ctx.on('agent/error', event => errors.push(event.error))
     class Provider extends llm.LlmAdapter {
       async resolveModel(provider, id) { return { provider, id, name: id, systemPromptUpdate: 'in-history' } }

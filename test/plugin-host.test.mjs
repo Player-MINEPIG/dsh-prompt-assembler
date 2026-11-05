@@ -19,7 +19,7 @@ test('installable assembler owns first request, source removal and native histor
   const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'assembler-plugin-')), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { personaPrefix: 'NATIVE' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'agent-loop']) await ctx.plugin((await load(`@deepseek-ai/dsh-${name}`)).default, name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) await ctx.plugin(((await load(`@deepseek-ai/dsh-${name}`)).default ?? await load(`@deepseek-ai/dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
     ctx.provide('sessionController', { inspect: id => { const session = ctx.sessions.get(id); if (!session) throw Error('Missing session'); return { events: session.snapshotEvents() } } })
     ctx.on('agent/error', event => errors.push(event.error))
     class Provider extends llm.LlmAdapter {

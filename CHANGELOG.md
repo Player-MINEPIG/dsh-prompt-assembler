@@ -1,5 +1,14 @@
 # Changelog / 变更记录
 
+## 1.2.0 — DSH 0.2.2-rc.1 compatibility
+
+- Targets DSH >=0.2.2-rc.1 <0.2.3-0, Cordis 4.1.0 and Node >=24.9.0.
+- Uses public session observation leases for standalone preview and history-policy reads, without activating Agents.
+- Exposes the shared session-reader primitive for consumers, preserving independent lifecycle and existing storage.
+- Standard assembly remains the supported backend. The historical Advanced addon remains frozen.
+
+适配 DSH 0.2.2-rc.1；独立预览与历史策略改用公开会话观察接口，读取后释放句柄，不激活 Agent。保持标准装配、独立生命周期及已有存储。
+
 ## 1.1.3
 
 - 修复 Tavern 标准版静默省略开场白的问题。预设插槽优先与角色优先均以 system 内容携带选中的首轮开场白，保留宏展开、资源来源与首轮判断，不创建虚构的助手对话。

@@ -14,7 +14,7 @@
 
 旧预设没有 `historyPolicy` 时，运行时继续使用原有会话设置；编辑器读取并提示这一来源，下次保存预设时一并收录。不会批量改写已有资源。未配置的历史策略默认关闭。assembler 主插件挂载标准清理，可选 core 插件挂载进阶筛选，二者读取已应用策略快照。编辑器及只读预览跟随草稿 backend；真正运行和直接会话 API 的能力仍由已应用 backend 决定。切换进阶版时先恢复标准版仍有效的占位，再筛选请求副本。
 
-历史 API 与装配 API 共用已有安全路由及浏览器/桌面 transport。冷会话通过公共 inspect 和 sessions.prepare 预览，不创建 Agent。Tavern 只提供 MVU 示例和界面嵌入，不复制通用引擎或策略存储。包级 `./history-policy` 导出 Tavern 示例与挂载函数。
+历史 API 与装配 API 共用已有安全路由及浏览器/桌面 transport。冷会话通过公共 sessionQuery.observeSession 和 sessions.prepare 预览，不创建 Agent。Tavern 只提供 MVU 示例和界面嵌入，不复制通用引擎或策略存储。包级 `./history-policy` 导出 Tavern 示例与挂载函数。
 
 实际请求以保存的最终 messages 为准；进阶卡片按 `metadata.historyPolicy` 对布局中的历史正文作显示修正，保留原始布局及事件审计。标准版通过内置替换事件的 `data.historyPolicy/sourceEventSeqs` 追溯。布局先装配，历史策略随后筛选。
 
@@ -51,9 +51,10 @@
 注册示例（使用 Host 自己加载的公开 LLM 工厂）：
 
 ```js
+import { createSessionReader } from 'dsh-prompt-assembler/session-reader'
 const stopStandard = registerStandardHistoryPolicy(ctx, {
   store,
-  readEvents: async session => (await ctx.get('sessionController').inspect(session.id)).events,
+  readEvents: async session => (await createSessionReader(ctx)(session.id)).events,
   createDeveloperMessage: hostLlm.createDeveloperMessage,
   active: agent => !runtime.requestAssemblyAvailable(agent.id), // 按实际 backend 选择判定
 })
@@ -66,7 +67,7 @@ const stopStandard = registerStandardHistoryPolicy(ctx, {
 是独立原语；前者必须在调用方已获写权限且可串行修改 surface 时使用。写入 hide 占位还要求已经打开匹配的 turn/step，否则返回 HISTORY_STEP_REQUIRED；空闲时仅可恢复占位。`context` 包含完整
 `events`、`policy`、可选 `revision/cutoffSeq/pendingMessages/turn/step`；纯规划还需要 `nodes/messages`。
 计划中的 `reconcileSystem` 为 true 时，调用方必须让本步 `startsRequestSeries:true`，由 DSH 执行系统提示收拢；`applyStandardHistory` 本身只写 user 清理替换。
-生产 `readEvents` 使用公共 controller inspect；测试使用小型完整内存 Session。
+生产 `readEvents` 使用共享 createSessionReader(ctx)（内部使用公共 sessionQuery.observeSession，读取后释放观察句柄）；测试使用小型完整内存 Session。
 
 标准 service 用 `mode:'standard'`，进阶用 `mode:'advanced'`（默认）。GET/PUT 根据会话实际 backend 选择 service；只读 preview 可通过 `backend:"native"|"core"` 检查草稿方式，不授予运行能力。标准预览需要 `nodes:[...session.surface.nodes]`、原生有效 `messages` 与完整 `events`。
 预览包含隐藏消息的原文及 `restore` 动作；不含尚未生成的下一步注入；被排除的最新旧上下文标红，本步所需副本稍后重新加入。
@@ -80,7 +81,7 @@ GET/PUT/preview 返回 `capabilities`。标准 UI 的来源控件可操作，真
 
 ### 官方轨迹显示限制
 
-已知显示缺陷：在 DSH `0.2.1-rc.2` / `0.2.1-rc.3` 官方轨迹中，标准清理写入的空 developer 占位会逐条显示为
+已知显示缺陷：在 DSH `0.2.2-rc.1` 官方轨迹中，标准清理写入的空 developer 占位会逐条显示为
 「上下文 —」，来源为 `dsh-prompt-assembler/history-policy`。清理多条旧注入时，这些审计条目会占用
 大量列表空间。它们不产生模型消息，也不表示原始正文丢失；原始事件和清理依据仍保存在持久日志中。
 
@@ -152,6 +153,7 @@ Tavern 提供默认关闭的 MVU wrapper 示例；通用引擎不内置 MVU 语�
 公开子路径已由包的 wildcard export 覆盖，无需修改包导出：
 
 ```js
+import { createSessionReader } from 'dsh-prompt-assembler/session-reader'
 import {
   HistoryPolicyStore, registerHistoryPolicy, registerStandardHistoryPolicy, createHistoryPolicyService,
   createHistoryPolicyHandler, HISTORY_API_ROOT,
@@ -161,7 +163,7 @@ import { mountHistoryPolicyPanel } from 'dsh-prompt-assembler/history-client'
 const store = new HistoryPolicyStore(storageDir)
 const stop = registerHistoryPolicy(ctx, {
   store, runtime,
-  readEvents: async session => (await ctx.get('sessionController').inspect(session.id)).events,
+  readEvents: async session => (await createSessionReader(ctx)(session.id)).events,
   // reasoningSafety is optional: without verified adapter facts, reasoning is retained.
 })
 ctx.effect(() => stop)
@@ -174,7 +176,7 @@ Host 上下文需注入 `agentLoop`、`dshPromptAssembler`、`sessionController`
 
 `createHistoryPolicyService({store, readContext, reasoningSafety})` 的 `readContext(sessionId)` 返回
 `{messages, events, nodes?, tools?, config?, currentStepSeq?}`，其中 messages 必须来自原生当前有效 surface，
-不是上次已经筛过的 `request/assembly`。冷会话可沿用已有 inspect + sessions.prepare 读取流程，
+不是上次已经筛过的 `request/assembly`。冷会话可沿用已有 sessionQuery.observeSession + sessions.prepare 读取流程，
 不启动 Agent。应同时提供 nodes，让进阶预览模拟切换时的标准占位恢复。预览不包含未发送草稿或尚未生成的本步贡献；活跃 step 可传 currentStepSeq 保留它的消息。
 预览和运行时应使用同一套经过验证的 reasoningSafety；preview 的 tools 应取当前目标请求的工具配置。
 

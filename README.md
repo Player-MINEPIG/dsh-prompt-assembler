@@ -4,18 +4,18 @@
 
 新版仅支持标准版公开接口。进阶扩展冻结在 Assembler `1.1.0` / DSH `0.2.0-rc.2`，不承诺后续 DSH 适配，不随新版发布核心改动。
 
-`dsh-prompt-assembler` 1.1.3 是面向 **DSH `0.2.1-rc.2` / `0.2.1-rc.3`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
+`dsh-prompt-assembler` 1.2.0 是面向 **DSH `0.2.2-rc.1`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
 
-兼容范围：`>=0.2.1-rc.2 <0.2.2-0`。已验证 DSH rc.2 与 rc.3；范围内后续 RC 和正式版按策略允许加载，不表示已经逐版验收。0.2.2 及其预发布需重新评估。
+兼容范围：`>=0.2.2-rc.1 <0.2.3-0`。目标版本为 DSH 0.2.2-rc.1；范围内后续 RC 和正式版按策略允许加载，不表示已经逐版验收。0.2.3 及其预发布需重新评估。
 
 ## 快速开始 / Quick start
 
-准备已可运行的 DSH **`0.2.1-rc.2` / `0.2.1-rc.3`** Host，使用 Node **`^22.19.0 || >=24`**。以下流程使用标准版，无需 Tavern、Memory Manager 或 core addon。
+准备已可运行的 DSH **`0.2.2-rc.1`** Host，使用 Node **`>=24.9.0`**。以下流程使用标准版，无需 Tavern、Memory Manager 或 core addon。
 
 1. 在 DSH 的 **插件 → 添加插件** 中输入以下 Release 附件直链，安装并启用独立 Assembler。
 
    ```text
-   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.1.3/dsh-prompt-assembler-1.1.3.tgz
+   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.0/dsh-prompt-assembler-1.2.0.tgz
    ```
 
 2. 重新启动 Host，打开一个会话，再进入 **插件 → 已安装插件 → dsh-prompt-assembler → 配置当前会话**。尚未发送第一条消息的空白会话也可使用。
@@ -25,7 +25,7 @@
 
 **保存规则** 只更新策略库；修改后须重新应用才影响后续请求。安装本身不应用策略，没有全局默认策略。完整操作见[使用说明](docs/USAGE.md)；标准历史清理的轨迹显示限制见[已知缺陷](docs/HISTORY_POLICY.md#官方轨迹显示限制)。
 
-[v1.1.3 Release](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.1.3) 提供预构建 `.tgz`，通过 GitHub 安装不需要先发布 npm 包。GUI 接受附件直链，不接受 Release 网页地址，也不会从仓库地址自动寻找附件。源码安装可使用 `github:Player-MINEPIG/dsh-prompt-assembler#v1.1.3`；`#main` 仅用于跟随开发。标准安装、升级与旧进阶版边界见[安装说明](docs/INSTALLATION.md)。进阶策略要求可选 addon 与准备后的协议 1 核心，缺任一返回 409，见[两种后端](docs/BACKENDS.md)。纯装配库需要 Node **`>=20`**。
+[v1.2.0 Release](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.0) 提供预构建 `.tgz`，通过 GitHub 安装不需要先发布 npm 包。GUI 接受附件直链，不接受 Release 网页地址，也不会从仓库地址自动寻找附件。源码安装可使用 `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.0`；`#main` 仅用于跟随开发。标准安装、升级与旧进阶版边界见[安装说明](docs/INSTALLATION.md)。进阶策略要求可选 addon 与准备后的协议 1 核心，缺任一返回 409，见[两种后端](docs/BACKENDS.md)。纯装配库需要 Node **`>=24.9.0`**。
 
 ## 来源与第三方扩展
 
@@ -39,7 +39,7 @@ flowchart LR
 
 插件公开 Host 服务 `dshPromptAssembler`，提供 `version`、`store`、`runtime`、`registry`、`strategies`、`registerPresets(definition)`、`attachTavern(options)` 和 `migrateLegacy(root)`；共享来源服务为 `dshPromptSources`，排序服务为 `dshPromptStrategies`。Tavern adapter 接收来源拥有的公开只读对象，assembler 不依赖 Tavern/Manager 包或其内部文件。第三方用现有 registry API 注册动态模块或自定义文本解析器，无需修改装配核心；未选择的来源不会自动注入。
 
-Tavern 3.1.5 与其他共享消费者在同一 profile 使用这一个独立实例。Tavern 的 Assembler peer 范围为 `~1.1.3`，不再内嵌或启动另一份运行时。移除 Tavern 保留 Assembler；停用 Assembler 会使要求该服务的消费者等待服务恢复。首次安装先安装并启用 Assembler，再安装业务插件。
+Tavern 3.2.0 与其他共享消费者在同一 profile 使用这一个独立实例。Tavern 的 Assembler peer 范围为 `~1.2.0`，不再内嵌或启动另一份运行时。移除 Tavern 保留 Assembler；停用 Assembler 会使要求该服务的消费者等待服务恢复。首次安装先安装并启用 Assembler，再安装业务插件。
 
 [来源接入合同](docs/INTEGRATION.md) 和[运行示例](docs/examples/notes.js)说明注册、取消、读取租约、预览和来源卸载的行为。进阶装配快照保留完整请求内容与 provenance；标准版使用原生事件与正文引用。来源卸载后不会改写 DSH 原生历史。迁移旧 `assembly-presets.json` 保留原文件与旧 mode scope，由 assembler 自己的存储接管后续修改。卸载插件保留 DSH durable history 和策略存储。
 
@@ -60,7 +60,7 @@ npm ci
 npm run check
 ```
 
-`check` 覆盖本地测试、客户端构建与包内容检查。CI 在库支持的 Node 版本执行上述命令。Host 测试显式区分 stock 与准备后的 rc.2 核心；默认测试的跳过项不代表 Host 或浏览器验收通过，详见[验证说明](docs/INSTALLATION.md#验证)。当前版本见[变更记录](CHANGELOG.md)。
+`check` 覆盖本地测试、客户端构建与包内容检查。CI 在库支持的 Node 版本执行上述命令。Host 测试使用 stock 0.2.2-rc.1；历史进阶夹具仅用于冻结的 0.2.0-rc.2；默认测试的跳过项不代表 Host 或浏览器验收通过，详见[验证说明](docs/INSTALLATION.md#验证)。当前版本见[变更记录](CHANGELOG.md)。
 
 [第三方接入指南](docs/DEVELOPER_GUIDE.md) · [HTTP API](docs/API.md) · [架构与交互图](docs/ARCHITECTURE.md)。
 
