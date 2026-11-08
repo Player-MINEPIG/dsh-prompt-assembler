@@ -2,7 +2,9 @@
 
 [中文](RESOURCE_LAYOUT.md) · [Usage](USAGE_en.md) · [Backend limits](BACKENDS_en.md)
 
-The editor has two pages. Resource positions lists every potential content position declared by providers, with switches and drag handles. With a session or opening draft, background resolution updates categories with a definite single position; empty and split categories retain their configured positions with an explanation. Assembly result loads current assets and applies the selected sorting policy, showing emitted content, provenance, roles, order and decisions. Reading the latest recorded request is a separate read-only action; editing a draft cannot change that record.
+The editor separates inclusion from ordering. In Resource positions, Order shows enabled positions and native anchors; drag or use Up/Down on a focused handle to arrange them. Inclusion lists reusable capabilities, including inactive or currently empty positions. Master and field controls remain separate; provider-owned positions show their owner without a checkbox. Row Details contain placement notes, stability and macros. Automatic placement settings are collapsed. Assembly result resolves current resources; recorded requests remain a separate read-only view.
+
+Multi-position sources with a single module rule have a source master in Inclusion. Pausing it preserves field selections. Editing a field while the source is off does not enable the source. Sources with multiple module rules retain their individual controls under Source, text and delivery settings. Native history and current input are read-only under the standard backend; legacy Core keeps its supported inclusion controls.
 
 ## Configuration units
 
@@ -32,7 +34,7 @@ New strategies default to preset, resource, default. Reading legacy four-item li
 
 ## Protocol and persistence
 
-Protocol-1 source descriptors optionally expose `positions` through the existing GET `sources` response; there is no new endpoint. Each entry is `{id, name:[Chinese,English], match?:{field?,group?,depth?}, anchor?:{sourceId,fields?,side}, macros?:string[], configurable?:boolean, note?:[Chinese,English]}`. Matching prefers a block's explicit `positionId`, then declared field/group/depth selectors, then an unmatched default. Providers without declarations have one `content` position. Macro labels explain existing relationships; they do not extend parser syntax. `anchor` declares resource-relative placement. Named worldbook outlets unsupported by the current loader remain visible but non-configurable, with an explicit no-output explanation.
+Protocol-1 source descriptors optionally expose `positions` through the existing GET `sources` response; there is no new endpoint. Each entry is `{id, name:[Chinese,English], match?:{field?,group?,depth?}, anchor?:{sourceId,fields?,side}, macros?:string[], configurable?:boolean, parentId?:string, note?:[Chinese,English]}`. Matching prefers a block's explicit `positionId`, then declared field/group/depth selectors, then an unmatched default. Providers without declarations have one `content` position. Macro labels explain existing relationships; they do not extend parser syntax. `anchor` declares resource-relative placement. Named worldbook outlets unsupported by the current loader remain visible but non-configurable, with an explicit no-output explanation.
 
 Preset format version 1 remains unchanged. Optional layout fields include:
 
@@ -62,3 +64,5 @@ Validation: `node --test test/resource-positions.test.mjs test/plugin-client.tes
 Automatic rules determine ownership by priority, excluding custom positions. Result `sortingStages` lists custom positions and the nodes owned by each automatic rule; it describes ownership, not an editable execution pipeline. Resource cards explain declared stability before loading assets. Result cards explicitly distinguish existing native messages, native system/context/pre-step retention, request-only content, and separately retained assembly snapshots. Neither list has up/down buttons.
 
 Third-party algorithms register independently and can be added, removed and reordered in the editor. The saved array executes sequentially; each algorithm claims only remaining whole nodes. The three built-in IDs remain required. Missing algorithms retain their IDs but block preview, apply and subsequent execution until reinstalled or removed. See the [strategy contract](DEVELOPER_GUIDE_en.md#register-ordering-strategies-and-preset-catalogs). Tests: `node --test test/strategies.test.mjs test/resource-positions.test.mjs test/plugin-client.test.mjs`.
+
+`parentId` optionally names a root position in the same source. The UI groups its child field controls and hides those fields from Order while the master is off; field selections are retained. This metadata describes provider-owned inclusion semantics and does not itself filter assembly output. Providers remain responsible for enforcing the master relationship.

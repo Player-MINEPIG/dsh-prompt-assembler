@@ -36,6 +36,7 @@ export class RequestSourceRegistry {
         seen.add(p.id)
         if (p.match && Object.entries(p.match).some(([k, v]) => !['field', 'group', 'depth'].includes(k) || (k === 'depth' ? typeof v !== 'boolean' : typeof v !== 'string'))) throw new TypeError('Invalid source position match')
         if (p.configurable !== undefined && typeof p.configurable !== 'boolean') throw new TypeError('Invalid position capability')
+        if (p.parentId !== undefined && (typeof p.parentId !== 'string' || p.parentId === p.id || !positions.some(parent => parent.id === p.parentId && parent.parentId === undefined))) throw new TypeError('Invalid position parent')
         if (p.note && (!Array.isArray(p.note) || p.note.length !== 2 || p.note.some(n => typeof n !== 'string'))) throw new TypeError('Invalid position note')
         if (p.anchor && (typeof p.anchor.sourceId !== 'string' || !idPattern.test(p.anchor.sourceId) || !['before', 'after'].includes(p.anchor.side) || (p.anchor.fields && (!Array.isArray(p.anchor.fields) || p.anchor.fields.some(f => typeof f !== 'string'))))) throw new TypeError('Invalid resource anchor')
         if (p.macros && (!Array.isArray(p.macros) || p.macros.some(m => typeof m !== 'string'))) throw new TypeError('Invalid position macros')
