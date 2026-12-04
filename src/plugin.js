@@ -1,3 +1,4 @@
+import { orderedPresentation, reconcilePresentation } from './system-admission.js'
 import { createSessionReader } from './session-reader.js'
 import { nativeVariables as withWorkingDirectory } from './native-variables.js'
 import { AssemblyPresetStore } from './store.js'
@@ -20,6 +21,7 @@ export function apply(ctx, config = {}) {
   if (!config.storageDir) throw new TypeError('Assembler storageDir is required')
   if (ctx.get('dshPromptAssembler')) throw new Error('Only one prompt assembler plugin may be mounted')
   let provider = null
+  const presentations = new WeakMap()
   const nativeSnapshots = new WeakMap()
   const registry = createDshRegistry()
   const store = new AssemblyPresetStore(config.storageDir, { mode: () => provider?.mode?.() ?? null, unified: true })
@@ -59,11 +61,27 @@ export function apply(ctx, config = {}) {
       const result = await next()
       result.variables = withWorkingDirectory(ctx, context.agent, result.variables)
       if (context.agent) nativeSnapshots.set(context.agent, { assemblyInput: {}, officialAssembly: structuredClone(result) })
-      return await runtime.nativeAssembly(result, context)
+      const composed = await runtime.nativeAssembly(result, context)
+      if (!context.toolStep || !context.session || context.dshAssemblerRaw || context.tavernAssemblyPreview) return composed
+      presentations.delete(context.agent)
+      if (result.sections.some(section => section.complete)) return composed
+      if (!runtime.nativePlans.has(context.agent) && !provider?.ordersSystemSections?.(context.agent, composed)) return composed
+      const presentation = orderedPresentation(composed)
+      presentations.set(context.agent, presentation)
+      return presentation
     } finally {
       // Claimed inputs are needed only for this assembly, including failed or aborted attempts.
       if (context.agent && !context.dshAssemblerRaw && !context.tavernAssemblyPreview) runtime.claimed.delete(context.agent)
     }
+  })
+  ctx.on('agent/request', async (payload, next) => {
+    const config = await next()
+    const presentation = presentations.get(payload.agent)
+    if (presentation) {
+      reconcilePresentation(payload, presentation)
+      presentations.delete(payload.agent)
+    }
+    return config
   })
   ctx.on('agent/inbox/claimed', payload => runtime.claim(payload))
   ctx.on('agent/created', ({ agent }) => {

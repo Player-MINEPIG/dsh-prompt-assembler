@@ -68,8 +68,7 @@ export async function assembleNative(runtime, { preset, agent, sessionId = agent
   const expected = nativeMessages.filter(m => m.role !== 'system')
   if (JSON.stringify(finalNative.map(m => m.id)) !== JSON.stringify(expected.map(m => m.id))) fail('Native conversation order must remain unchanged.')
   const result = { ...assembly, sections, contexts: [...assembly.contexts, ...contexts], variables }
-  // Public request-series reconciliation keeps adaptive system prefixes before
-  // history and removes omitted official updates. Original log events remain.
+  // Older Hosts reconcile the system prefix at a request-series boundary.
   const reconcileSystem = (adaptiveNativePlacement(preset) || !preset.rules.some(r => r.kind === 'native-system' && r.enabled))
     && (agent?.session?.deriveMessages?.() ?? []).some((m, index) => m.role === 'system' && (textOf(m) !== renderOfficialSections(result) || adaptiveNativePlacement(preset) && index > 0))
   const plan = { logical, contributed, beforeInput, afterInput, assembly: result, snapshot, backend: 'native', reconcileSystem }
@@ -85,9 +84,17 @@ export function observeNativePlan(plan, options, session) {
   if (!plan || !session || !Object.isFrozen(options) || JSON.stringify(options.messages) !== JSON.stringify(session.deriveMessages())) return null
   const latestSystem = options.messages.findLast(m => m.role === 'system')
   const expectedSystem = renderOfficialSections(plan.assembly)
-  const systemMatches = latestSystem && textOf(latestSystem) === expectedSystem
-  const visible = plan.contributed.filter(node => node.nativeSectionName ? systemMatches
+  const systemMatches = node => {
+    if (!latestSystem) return false
+    if (!latestSystem.source?.sections) return textOf(latestSystem) === expectedSystem
+    return latestSystem.source.sections.some(part => part.state === 'active' && part.name === node.nativeSectionName
+      && latestSystem.content[part.contentIndex]?.text === node.text.trim())
+  }
+  const visible = plan.contributed.filter(node => node.nativeSectionName ? systemMatches(node)
     : node.nativeMessageId ? options.messages.some(m => m.id === node.nativeMessageId && textOf(m) === node.text)
     : node.nativeContextName ? options.messages.some(m => m.source?.kind === 'runtime-context' && m.source.sections?.some(s => s.name === node.nativeContextName && s.text === node.text)) : false)
-  return { ...plan.logical, nodes: visible, messages: options.messages, backend: 'native' }
+  const nodes = latestSystem?.source?.sections
+    ? visible.map(node => node.nativeSectionName ? { ...node, text: node.text.trim() } : node)
+    : visible
+  return { ...plan.logical, nodes, messages: options.messages, backend: 'native' }
 }

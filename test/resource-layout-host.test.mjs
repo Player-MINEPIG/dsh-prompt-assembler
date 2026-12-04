@@ -1,3 +1,4 @@
+import { agentLoopPlugins } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -19,7 +20,7 @@ for (const backend of ['native', 'core']) {
     const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'layout-host-')), requests = [], errors = []
     try {
       await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'NATIVE' })
-      for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+      for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
       ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
       ctx.on('agent/error', e => errors.push(e.error))
       class Offline extends llm.LlmAdapter {
@@ -43,7 +44,7 @@ for (const backend of ['native', 'core']) {
       assets.loreEntries.push({ id: 'new', resourceId: 'w', content: 'NEW', position: 'after' })
       agent.followup(llm.createUserMessage({ content: [{ type: 'text', text: 'INPUT' }], source: { kind: 'user' } })); await agent.whenIdle()
       assert.deepEqual(errors, []); assert.equal(requests.length, 1)
-      const text = requests[0].map(textOf).join('\n\n')
+      const text = requests[0].map(message => message.role === 'system' ? message.content.map(block => block.text).join('\n\n') : textOf(message)).join('\n\n')
       assert.ok(text.indexOf('BOUND') < text.indexOf('ONE'))
       assert.ok(text.includes('ONE\n\nTWO\n\nNEW\n\nCHARACTER'))
       const after = await face.runtime.preview({ preset: saved, agent, sessionId: 'fixture' })
@@ -63,7 +64,7 @@ for (const backend of ['native', 'core']) {
         assert.deepEqual(lore, ['POSITION_AFTER', 'POSITION_BEFORE'])
         agent.followup(llm.createUserMessage({ content: [{ type: 'text', text: `POSITION_${priority}` }], source: { kind: 'user' } })); await agent.whenIdle()
         assert.deepEqual(errors, [])
-        const actual = requests.at(-1).map(textOf).join('\n\n')
+        const actual = requests.at(-1).map(message => message.role === 'system' ? message.content.map(block => block.text).join('\n\n') : textOf(message)).join('\n\n')
         assert.ok(actual.includes(lore.join('\n\n')))
       }
       if (backend === 'native') {

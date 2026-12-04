@@ -4,9 +4,9 @@
 
 新版仅支持标准版公开接口。进阶扩展冻结在 Assembler `1.1.0` / DSH `0.2.0-rc.2`，不承诺后续 DSH 适配，不随新版发布核心改动。
 
-`dsh-prompt-assembler` 1.2.0 是面向 **DSH `0.2.2-rc.1`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
+`dsh-prompt-assembler` 1.2.1 是面向 **DSH `0.2.2-rc.1` / `0.2.3-alpha.3`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
 
-兼容范围：`>=0.2.2-rc.1 <0.2.3-0`。目标版本为 DSH 0.2.2-rc.1；范围内后续 RC 和正式版按策略允许加载，不表示已经逐版验收。0.2.3 及其预发布需重新评估。
+标准版 1.2.1 支持 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3`，要求 Node ≥24.9。alpha.3 请安装从本源码构建的包，使用宿主提供的 Cordis 4.2.0-alpha.2。下方 1.2.0 下载示例适用于 0.2.2 系列。
 
 ## 快速开始 / Quick start
 
