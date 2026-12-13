@@ -4,9 +4,9 @@
 
 New versions support Standard through public interfaces only. Advanced is frozen at Assembler `1.1.0` / DSH `0.2.0-rc.2`, with no commitment to later DSH versions and no core changes released with new versions.
 
-`dsh-prompt-assembler` 1.2.1 is a standalone prompt assembly plugin for **DSH `0.2.2-rc.1` / `0.2.3-alpha.3`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
+`dsh-prompt-assembler` 1.2.2 is a standalone prompt assembly plugin for **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.1`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
 
-Standard 1.2.1 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3` on Node ≥24.9. For alpha.3 use a package built from this source with Cordis 4.2.0-alpha.2. The 1.2.0 download below targets the 0.2.2 line.
+Standard 1.2.2 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || 0.3.0-rc.1` on Node ≥24.9. For alpha.3 use a package built from this source with Cordis 4.2.0-alpha.2. For 0.3.0-rc.1 use Node `^24.22.3 || >=26.13.1` and the Host’s Cordis 4.2.0. Run `npm ci && npm run build && npm pack` and install the generated tgz. Cold previews replay events in memory using the Host’s session, session-data and session-store modules without opening a persistent writer. The 1.2.0 download below targets the 0.2.2 line.
 
 ## Quick start
 

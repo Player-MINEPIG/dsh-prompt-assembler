@@ -11,7 +11,7 @@ import { createDefaultRegistry, NATIVE_BUILTINS } from '../adapters/tavern.js'
 
 const stock = process.env.DSH_ASSEMBLER_STOCK_ROOT
 async function loadChat(require) {
-  if (require('@deepseek-ai/dsh-client-ui-chat/package.json').version === '0.2.3-alpha.3') {
+  if (['0.2.3-alpha.3', '0.3.0-rc.1'].includes(require('@deepseek-ai/dsh-client-ui-chat/package.json').version)) {
     const resolveDir = join(dirname(require.resolve('@deepseek-ai/dsh-client-ui-chat/package.json')), 'src/client')
     const map = JSON.parse(readFileSync(require.resolve('@deepseek-ai/dsh-client-ui-chat/client') + '.map', 'utf8'))
     const { outputFiles } = await build({
@@ -70,7 +70,7 @@ test('stock Chat distinguishes assembler pre-step context but retains identical 
     assert.deepEqual(nodes.map(n => n.kind), ['context', 'user', 'context'])
     const visible = nodes.filter(chat.isVisibleChatNode)
     assert.deepEqual(visible.filter(node => node.kind === 'user').map(node => node.id), ['human'])
-    const showsContext = require('@deepseek-ai/dsh-client-ui-chat/package.json').version === '0.2.3-alpha.3'
+    const showsContext = ['0.2.3-alpha.3', '0.3.0-rc.1'].includes(require('@deepseek-ai/dsh-client-ui-chat/package.json').version)
     assert.deepEqual(visible.map(node => node.kind), showsContext ? ['context', 'user', 'context'] : ['user'])
   }
   assert.deepEqual(messages, original, 'presentation leaves exact model-facing messages intact')

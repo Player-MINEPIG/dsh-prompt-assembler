@@ -1,3 +1,4 @@
+import { forkSession } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
@@ -109,7 +110,7 @@ test('disk replay, default-disabled fork restoration, compaction, and no-plugin 
     const path = join(directory, 'events.json'); writeFileSync(path, JSON.stringify(h.agent.session.snapshotEvents()))
     await h.dispose(); h = await historyHost({ root, directory, seed: JSON.parse(readFileSync(path)), advanced: false, standard: true })
     await h.turn('RESTART'); assert.equal(hidden(h.agent.session).length, 1)
-    const child = h.ctx.sessions.fork(h.agent.session, undefined, 'child')
+    const child = await forkSession(h.ctx, h.agent.session, 'child')
     const forkAgent = (await h.ctx.agents.create({ sessionId: 'child-live', seed: child.snapshotEvents(), agentOptions: { provider: 'offline', model: 'offline' } })).agent
     forkAgent.followup(user(h, 'CHILD INPUT', 'user')); await forkAgent.whenIdle()
     assert.ok(forkAgent.session.deriveMessages().some(m => text(m) === 'PLUGIN'))

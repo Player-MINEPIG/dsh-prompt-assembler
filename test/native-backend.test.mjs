@@ -1,3 +1,4 @@
+import { replaySession } from '../src/session-reader.js'
 import { agentLoopPlugins } from './agent-loop-plugins.mjs'
 import { NATIVE_LORE_LAST, NATIVE_PHI_LAST } from './fixtures/assembly-references.mjs'
 import test from 'node:test'
@@ -5,7 +6,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { createRequire } from 'node:module'
+import { createRequire, registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import plugin, { BUILTINS, AssemblyPresetStore, RequestAssembler, createDshRegistry, textOf } from '../src/index.js'
 import { CoreRequestBackend } from '../src/core-backend.js'
@@ -34,15 +35,26 @@ test('protocol availability alone never enables advanced execution; optional bac
   stop();assert.equal(runtime.requestAssemblyAvailable(),false)
 })
 
+// Resolve the separate frozen addon's peer against this checkout, even when
+// the checkout is outside a consumer's node_modules tree.
+async function loadCoreFixture() {
+  const hooks = registerHooks({ resolve(specifier, context, next) {
+    if (specifier.startsWith('dsh-prompt-assembler/')) return next(specifier, { ...context, parentURL: import.meta.url })
+    return next(specifier, context)
+  } })
+  try { return await import('../core-extension/src/plugin.js') }
+  finally { hooks.deregister() }
+}
+
 const stock=process.env.DSH_ASSEMBLER_STOCK_ROOT
 for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHistory?'in-history':'head'} route, durable user delivery, unload and detached restore`,{skip:!stock,timeout:15000},async()=>{
-  const { default: corePlugin } = await import('../core-extension/src/plugin.js')
+  const { default: corePlugin } = await loadCoreFixture()
   const require=createRequire(join(resolve(stock),'package.json')),load=name=>import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)))
-  const {Context}=await load('cordis'),{SystemPrompt}=await load('dsh-system-prompt'),llm=await load('dsh-llm'),sessions=await load('dsh-session')
+  const {Context}=await load('cordis'),{SystemPrompt}=await load('dsh-system-prompt'),llm=await load('dsh-llm')
   const ctx=new Context(),root=mkdtempSync(join(tmpdir(),'assembler-native-')),requests=[],errors=[]
   try {
     await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false,personaPrefix:'OFFICIAL'})
-    for(const name of agentLoopPlugins(require))await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),name==='agent-loop'?{agents:[]}:{})
+    for(const name of agentLoopPlugins(require))await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),{})
     ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
     ctx.on('agent/error',e=>errors.push(e.error))
     class Provider extends llm.LlmAdapter {
@@ -74,7 +86,7 @@ for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHi
     await turn('ONE')
     assert.match(textOf(requests[0].find(m=>m.role==='system')).trim(),/^FIRST\n{1,2}OFFICIAL$/)
     // alpha3 requeues the failed claim before accepting the next input.
-    const requeued = require('@deepseek-ai/dsh-agent-loop/package.json').version === '0.2.3-alpha.3'
+    const requeued = ['0.2.3-alpha.3', '0.3.0-rc.1'].includes(require('@deepseek-ai/dsh-agent-loop/package.json').version)
     if (requeued) {
       assert.equal(textOf(requests[0].at(-3)), 'FAILED')
       assert.equal(textOf(requests[1].at(-2)), 'ONE')
@@ -107,7 +119,7 @@ for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHi
     } else assert.equal(textOf(restoredPrompt), 'OFFICIAL')
     assert.deepEqual(readFileSync(join(root,'assembly-presets.json')),stored)
     assert.equal(requests[4].filter(m=>textOf(m)==='REMINDER').length,requeued ? 5 : 4)
-    const restored=sessions.Session.fromRestore(agent.id,structuredClone(agent.session.snapshotEvents()),agent.session.header,sessions.SessionLogOffset(0),'detached')
+    const restored=replaySession(ctx.sessions, ctx.get('sessionData'), {meta: agent.session.header, events: structuredClone(agent.session.snapshotEvents())})
     assert.deepEqual(restored.deriveMessages(),agent.session.deriveMessages())
   }finally{await ctx.fiber.dispose();rmSync(root,{recursive:true,force:true})}
 })
@@ -151,7 +163,7 @@ for (const inHistory of [false, true]) test(`native preset ordering uses public 
   const ctx = new Context(), root = mkdtempSync(join(tmpdir(), 'native-order-host-')), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'OFFICIAL' })
-    for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) }); ctx.on('agent/error', e => errors.push(e.error))
     class Provider extends llm.LlmAdapter {
       async resolveModel(provider, id) { return { provider, id, name: id, ...inHistory ? { systemPromptUpdate: 'in-history' } : {} } }

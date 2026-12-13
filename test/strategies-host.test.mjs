@@ -21,7 +21,7 @@ for (const backend of ['native', 'core']) {
     const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'strategy-host-')), requests = [], errors = []
     try {
       await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'NATIVE' })
-      for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+      for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
       ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
       ctx.on('agent/error', e => errors.push(e.error))
       class Offline extends llm.LlmAdapter {

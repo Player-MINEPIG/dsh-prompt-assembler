@@ -2,11 +2,11 @@
 
 [中文](INSTALLATION.md) · [README](../README_en.md) · [Backend behavior](BACKENDS_en.md)
 
-Standard 1.2.1 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3` on Node ≥24.9. For alpha.3 use a package built from this source with Cordis 4.2.0-alpha.2. The 1.2.0 download below targets the 0.2.2 line.
+Standard 1.2.2 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || 0.3.0-rc.1` on Node ≥24.9. For alpha.3 use a package built from this source with Cordis 4.2.0-alpha.2. For 0.3.0-rc.1 use Node `^24.22.3 || >=26.13.1` and the Host’s Cordis 4.2.0. Run `npm ci && npm run build && npm pack` and install the generated tgz. Cold previews replay events in memory using the Host’s session, session-data and session-store modules without opening a persistent writer. The 1.2.0 download below targets the 0.2.2 line.
 
-On alpha.3 an ordered preset supplies a complete presentation. When its sections change, the request hook reasserts the visible system head as a whole snapshot through Session.append. DSH then rebuilds the attributed head. Earlier events remain readable. On unload DSH supersedes the complete presentation. Native Chat may display pre-step injections as context rows.
+On 0.2.3-alpha.3 and 0.3.0-rc.1 an ordered preset supplies a complete presentation. When its sections change, the request hook reasserts the visible system head as a whole snapshot through Session.append. DSH then rebuilds the attributed head. Earlier events remain readable. On unload DSH supersedes the complete presentation. Native Chat may display pre-step injections as context rows.
 
-For compatibility regression, point `DSH_ASSEMBLER_STOCK_ROOT` at the official 0.2.2-rc.1 / 0.2.3-alpha.3 dependency root and run `npm run check`. Admission tests also cover later RCs, the final release and rejection of the next series; these values test policy, not execution on future Hosts. Standard Host tests use temporary data and synthetic providers. Separately check the plugin-detail entry, strategy preview/application and native sessions after removal in an isolated Web Host. Validate the official desktop and real providers separately; keep run records in `.local/`.
+For compatibility regression, point `DSH_ASSEMBLER_STOCK_ROOT` at the official 0.2.2-rc.1 / 0.2.3-alpha.3 / 0.3.0-rc.1 dependency root and run `npm run check`. Admission tests also cover later RCs, the final release and rejection of the next series; these values test policy, not execution on future Hosts. Standard Host tests use temporary data and synthetic providers. Separately check the plugin-detail entry, strategy preview/application and native sessions after removal in an isolated Web Host. Validate the official desktop and real providers separately; keep run records in `.local/`.
 
 ## Standard installation
 

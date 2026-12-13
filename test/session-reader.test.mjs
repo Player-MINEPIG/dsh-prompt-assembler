@@ -20,3 +20,25 @@ test('cancellation after acquisition releases the observation and missing sessio
   const missing = createSessionReader({ get: () => ({ async observeSession() { throw Object.assign(Error('missing'), { code: 'SESSION_QUERY_SESSION_NOT_FOUND' }) } }) })
   await assert.rejects(missing('absent'), { code: 'session/not-found', status: 404 })
 })
+
+test('RC1 replay keeps a detached cut independent of the live Session and storage', async () => {
+  const { Context } = await import('@deepseek-ai/cordis')
+  const { SessionDataService } = await import('@deepseek-ai/dsh-session-data')
+  const { replaySession } = await import('../src/session-reader.js')
+  const ctx = new Context()
+  try {
+    class NoStorage extends SessionDataService {
+      open() { assert.fail('no persistence opens') }
+      createData() { assert.fail('no persistence creates') }
+    }
+    const data = new NoStorage(ctx)
+    const meta = { id: 'cut', createdAt: 1, version: 4, isSeeded: false }
+    const events = [{ type: 'user/message', seq: 0, time: 1, surfaceOp: 'append',
+      data: { id: 'first', role: 'user', source: { kind: 'user' }, content: [{ type: 'text', text: 'first' }] } }]
+    const original = structuredClone({ meta, events })
+    const replay = replaySession({ get: () => assert.fail('must not consult live session') }, data, { meta, events })
+    assert.deepEqual(replay.deriveMessages().map(m => m.id), ['first'])
+    assert.deepEqual({ meta, events }, original)
+    assert.equal(Object.isFrozen(events[0]), false)
+  } finally { await ctx.fiber.dispose() }
+})

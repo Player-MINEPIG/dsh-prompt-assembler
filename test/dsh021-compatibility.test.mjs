@@ -40,12 +40,12 @@ test('official admission accepts Standard on the target and rejects the frozen a
   for (const file of ['../package.json']) {
     const manifest = JSON.parse(readFileSync(new URL(file, import.meta.url)))
     assert.equal(evaluatePluginCompatibility(manifest), undefined)
-    for (const version of ['0.2.2-rc.1', '0.2.2-rc.99', '0.2.2', '0.2.3-alpha.3']) {
+    for (const version of ['0.2.2-rc.1', '0.2.2-rc.99', '0.2.2', '0.2.3-alpha.3', '0.3.0-rc.1']) {
       assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
     }
-    for (const version of ['0.2.0-rc.2', '0.2.1-rc.3', '0.2.1', '0.2.2-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-rc.1', '0.2.3', '0.3.0']) {
+    for (const version of ['0.2.0-rc.2', '0.2.1-rc.3', '0.2.1', '0.2.2-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-rc.1', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.2', '0.3.0']) {
       const denied = evaluatePluginCompatibility(manifest, {}, version)
-      assert.deepEqual(denied.requirements, { 'engines.dsh': '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3' })
+      assert.deepEqual(denied.requirements, { 'engines.dsh': '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || 0.3.0-rc.1' })
       assert.equal(denied.exempted, false)
     }
   }
@@ -62,7 +62,7 @@ test('stock Host preserves cwd text strategies, literal required facts, preview 
   let cwd = '/first'
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false })
-    for (const name of agentLoopPlugins(createRequire(join(resolve(root), 'package.json')))) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of agentLoopPlugins(createRequire(join(resolve(root), 'package.json')))) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
     ctx.provide('workingDirectory', { get: () => cwd })
     ctx.systemPrompt.context({ name: 'working-directory:current', order: 100, required: true, interpolate: false, text: () => `${cwd} {{literal}}` })

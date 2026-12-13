@@ -11,7 +11,10 @@ function previewAgent(ctx, agent) {
   // A cold preview has a detached Session, not an Agent. Official prompt
   // variables still expect options; use the same read-only selection order
   // as SessionController without resuming or preparing a model request.
-  const selected = ctx.get('sessionProjections')?.stateOf?.(agent.session, 'modelSelection')?.pending
+  const selection = agent.session.readonlyView
+    ? agent.session.readonlyView().getState('modelSelection')?.value
+    : ctx.get('sessionProjections')?.stateOf?.(agent.session, 'modelSelection')
+  const selected = selection?.pending
     ?? agent.session?.requestHeader?.()?.config
     ?? ctx.get('agentDefaultModel')?.currentSelection?.()
   return { ...agent, options: selected ? { provider: selected.provider, model: selected.model } : {} }

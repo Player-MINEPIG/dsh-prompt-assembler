@@ -1,3 +1,5 @@
+import { replaySession } from './session-reader.js'
+
 const ROOT = '/dsh-prompt-assembler/api/v1/assembly-presets'
 export const isAssemblyApiPath = (url, root = ROOT) => { const p = new URL(url, 'http://localhost').pathname; return p === root || p.startsWith(`${root}/`) }
 function send(res, status, body) { res.statusCode = status; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(body)) }
@@ -26,7 +28,7 @@ export function createAssemblyApi({ store, runtime, agents, sessions, inspect, r
         let session = live?.session ?? sessions()?.get?.(id)
         if (!session && id && inspect) {
           const record = await inspect(id)
-          session = sessions().get(id) ?? sessions().prepare(id, { seed: record.events, meta: record.meta, inheritedEventCount: record.inheritedEventCount, eventState: 'detached' })
+          session = sessions().get(id) ?? replaySession(sessions(), runtime.ctx?.get('sessionData'), record)
         }
         if (id && !session) throw Object.assign(new Error('Session is unavailable'), { code: 'SCOPE_CATALOG_NOT_FOUND', status: 404 })
         const agent = live ?? (session ? { id, session } : undefined)

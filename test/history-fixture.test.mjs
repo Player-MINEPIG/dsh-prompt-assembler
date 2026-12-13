@@ -15,7 +15,7 @@ export async function historyHost({ root, directory, seed, withTools = false, re
   const { sessionFormatCatalog: codec } = await load('dsh-session-format-catalog')
   const ctx = new Context(), requests = [], errors = []
   await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'HISTORY FIXTURE' })
-  for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+  for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
   ctx.on('agent/error', event => errors.push(event.error))
   const body = 'The door opens.\n<UpdateVariable>\n<Analysis>fixture only</Analysis>\n<JSONPatch>[]</JSONPatch>\n</UpdateVariable>\nYou enter.'
   let toolSent = false, retried = false

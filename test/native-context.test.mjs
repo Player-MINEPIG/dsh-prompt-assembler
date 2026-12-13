@@ -31,7 +31,7 @@ for (const route of ['native','core']) {
     const ctx=new Context(),dir=mkdtempSync(join(tmpdir(),'context-controls-')),requests=[],errors=[]
     try {
       await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false,personaPrefix:'OFFICIAL'})
-      for(const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),name==='agent-loop'?{agents:[]}:{})
+      for(const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),{})
       await ctx.plugin(((await load('dsh-sandbox-policy')).default ?? await load('dsh-sandbox-policy')),{mode:'read-only',workspaceRoot:dir})
       await ctx.plugin(((await load('dsh-user-approval')).default ?? await load('dsh-user-approval')),{policy:'ask'})
       ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })

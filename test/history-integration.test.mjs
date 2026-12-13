@@ -35,7 +35,7 @@ async function host(root, withCore, run) {
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'INTEGRATION SYSTEM' })
     for (const name of [...agentLoopPlugins(require), 'session-query', 'typert-registry', 'api-remote-access', 'api-gateway']) {
-      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     }
     // Mount the real public SessionController, not an inspect stub. Unused UI/file
     // capabilities are inert fixtures and cannot access native files or services.
@@ -44,7 +44,7 @@ async function host(root, withCore, run) {
     ctx.provide('fileUploads', { registerAgentResolver: () => () => {} })
     ctx.provide('fs', { resolve: path => path, processPath: path => path })
     ctx.provide('workspaceRegistry', { archivedSessionIds: [], list: () => [], get: () => undefined })
-    await ctx.plugin((await load('dsh-api-session-controller')).SessionController, { nativeOpen: false })
+    await ctx.plugin((await load('dsh-api-session-controller')).SessionController, {})
     ctx.provide('webServer', { register(route) { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } } })
     ctx.on('agent/error', event => errors.push(event.error))
     class Offline extends llm.LlmAdapter {
