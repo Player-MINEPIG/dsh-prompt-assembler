@@ -86,7 +86,7 @@ for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHi
     await turn('ONE')
     assert.match(textOf(requests[0].find(m=>m.role==='system')).trim(),/^FIRST\n{1,2}OFFICIAL$/)
     // alpha3 requeues the failed claim before accepting the next input.
-    const requeued = ['0.2.3-alpha.3', '0.3.0-rc.1'].includes(require('@deepseek-ai/dsh-agent-loop/package.json').version)
+    const requeued = /^(?:0\.2\.3-alpha\.3|0\.3\.0-rc\.[0-9]+)$/.test(require('@deepseek-ai/dsh-agent-loop/package.json').version)
     if (requeued) {
       assert.equal(textOf(requests[0].at(-3)), 'FAILED')
       assert.equal(textOf(requests[1].at(-2)), 'ONE')

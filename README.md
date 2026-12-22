@@ -2,11 +2,13 @@
 
 [English](README_en.md) · [安装](docs/INSTALLATION.md) · [使用](docs/USAGE.md) · [来源接入合同](docs/INTEGRATION.md) · [安全边界](SECURITY.md)
 
+支持 DSH 0.3.0 的数字编号 RC，包括搭配 Cordis 4.2.1 的 RC4。0.3.0 正式版需另行验证。
+
 新版仅支持标准版公开接口。进阶扩展冻结在 Assembler `1.1.0` / DSH `0.2.0-rc.2`，不承诺后续 DSH 适配，不随新版发布核心改动。
 
-`dsh-prompt-assembler` 1.2.2 是面向 **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.1`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
+`dsh-prompt-assembler` 1.2.2 是面向 **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.N`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
 
-标准版 1.2.2 支持 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || 0.3.0-rc.1`，要求 Node ≥24.9。alpha.3 请安装从本源码构建的包，使用宿主提供的 Cordis 4.2.0-alpha.2。在 0.3.0-rc.1 上使用 Node `^24.22.3 || >=26.13.1` 和宿主的 Cordis 4.2.0，运行 `npm ci && npm run build && npm pack` 后安装生成的 tgz。冷预览通过宿主提供的 session、session-data 和 session-store 模块在内存中回放事件，不打开持久化写入。下方 1.2.0 下载示例适用于 0.2.2 系列。
+标准版 1.2.2 支持 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-`，要求 Node ≥24.9。alpha.3 请安装从本源码构建的包，使用宿主提供的 Cordis 4.2.0-alpha.2。在 0.3.0-rc.1 上使用 Node `^24.22.3 || >=26.13.1` 和宿主的 Cordis 4.2.0（RC4 为 4.2.1），运行 `npm ci && npm run build && npm pack` 后安装生成的 tgz。冷预览通过宿主提供的 session、session-data 和 session-store 模块在内存中回放事件，不打开持久化写入。下方 1.2.0 下载示例适用于 0.2.2 系列。
 
 ## 快速开始 / Quick start
 

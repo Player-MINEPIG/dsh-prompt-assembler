@@ -40,12 +40,12 @@ test('official admission accepts Standard on the target and rejects the frozen a
   for (const file of ['../package.json']) {
     const manifest = JSON.parse(readFileSync(new URL(file, import.meta.url)))
     assert.equal(evaluatePluginCompatibility(manifest), undefined)
-    for (const version of ['0.2.2-rc.1', '0.2.2-rc.99', '0.2.2', '0.2.3-alpha.3', '0.3.0-rc.1']) {
+    for (const version of ['0.2.2-rc.1', '0.2.2-rc.99', '0.2.2', '0.2.3-alpha.3', '0.3.0-rc.0', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.3', '0.3.0-rc.4', '0.3.0-rc.99']) {
       assert.equal(evaluatePluginCompatibility(manifest, {}, version), undefined, version)
     }
-    for (const version of ['0.2.0-rc.2', '0.2.1-rc.3', '0.2.1', '0.2.2-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-rc.1', '0.2.3', '0.3.0-alpha.1', '0.3.0-rc.2', '0.3.0']) {
+    for (const version of ['0.2.0-rc.2', '0.2.1-rc.3', '0.2.1', '0.2.2-alpha.1', '0.2.3-alpha.2', '0.2.3-alpha.4', '0.2.3-rc.1', '0.2.3', '0.3.0-alpha.1', '0.3.0-beta.1', '0.3.0-rc.beta', '0.3.0-rc1', '0.3.0', '0.3.1-rc.1']) {
       const denied = evaluatePluginCompatibility(manifest, {}, version)
-      assert.deepEqual(denied.requirements, { 'engines.dsh': '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || 0.3.0-rc.1' })
+      assert.deepEqual(denied.requirements, { 'engines.dsh': '>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-' })
       assert.equal(denied.exempted, false)
     }
   }
