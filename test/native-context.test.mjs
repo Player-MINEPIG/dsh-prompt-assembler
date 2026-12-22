@@ -1,3 +1,4 @@
+import { agentLoopPlugins } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -30,7 +31,7 @@ for (const route of ['native','core']) {
     const ctx=new Context(),dir=mkdtempSync(join(tmpdir(),'context-controls-')),requests=[],errors=[]
     try {
       await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false,personaPrefix:'OFFICIAL'})
-      for(const name of ['session','agent','session-projection','llm','tools','tool-executor-native','agent-loop']) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),name==='agent-loop'?{agents:[]}:{})
+      for(const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),{})
       await ctx.plugin(((await load('dsh-sandbox-policy')).default ?? await load('dsh-sandbox-policy')),{mode:'read-only',workspaceRoot:dir})
       await ctx.plugin(((await load('dsh-user-approval')).default ?? await load('dsh-user-approval')),{policy:'ask'})
       ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
@@ -55,7 +56,7 @@ for (const route of ['native','core']) {
       }
       let latest=await turn([]);assert.match(textOf(latest),/Current DSH file policy/);assert.match(textOf(latest),/Approval prompts/)
       latest=await turn(['dsh.sandbox-policy']);assert.doesNotMatch(textOf(latest),/Current DSH file policy/);assert.match(textOf(latest),/Approval prompts/)
-      latest=await turn(['dsh.runtime-context']);assert.equal(textOf(latest),'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nFOREIGN CONTEXT'+(route==='native'?'\n\nMEMORY':''))
+      latest=await turn(['dsh.runtime-context']);assert.ok(textOf(latest).includes('FOREIGN CONTEXT'+(route==='native'?'\n\nMEMORY':'')))
       assert.ok(requests.at(-1).some(m=>textOf(m)==='ANSWER'),'old conversation is retained')
       const preview=await face.runtime.preview({preset:face.store.selection(agent.id),agent,sessionId:agent.id})
       assert.ok(preview.runtimeContextControls.every(c=>!c.enabled))

@@ -1,10 +1,12 @@
+import { replaySession } from '../src/session-reader.js'
+import { agentLoopPlugins } from './agent-loop-plugins.mjs'
 import { NATIVE_LORE_LAST, NATIVE_PHI_LAST } from './fixtures/assembly-references.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { createRequire } from 'node:module'
+import { createRequire, registerHooks } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import plugin, { BUILTINS, AssemblyPresetStore, RequestAssembler, createDshRegistry, textOf } from '../src/index.js'
 import { CoreRequestBackend } from '../src/core-backend.js'
@@ -33,15 +35,26 @@ test('protocol availability alone never enables advanced execution; optional bac
   stop();assert.equal(runtime.requestAssemblyAvailable(),false)
 })
 
+// Resolve the separate frozen addon's peer against this checkout, even when
+// the checkout is outside a consumer's node_modules tree.
+async function loadCoreFixture() {
+  const hooks = registerHooks({ resolve(specifier, context, next) {
+    if (specifier.startsWith('dsh-prompt-assembler/')) return next(specifier, { ...context, parentURL: import.meta.url })
+    return next(specifier, context)
+  } })
+  try { return await import('../core-extension/src/plugin.js') }
+  finally { hooks.deregister() }
+}
+
 const stock=process.env.DSH_ASSEMBLER_STOCK_ROOT
 for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHistory?'in-history':'head'} route, durable user delivery, unload and detached restore`,{skip:!stock,timeout:15000},async()=>{
-  const { default: corePlugin } = await import('../core-extension/src/plugin.js')
+  const { default: corePlugin } = await loadCoreFixture()
   const require=createRequire(join(resolve(stock),'package.json')),load=name=>import(pathToFileURL(require.resolve(`@deepseek-ai/${name}`)))
-  const {Context}=await load('cordis'),{SystemPrompt}=await load('dsh-system-prompt'),llm=await load('dsh-llm'),sessions=await load('dsh-session')
+  const {Context}=await load('cordis'),{SystemPrompt}=await load('dsh-system-prompt'),llm=await load('dsh-llm')
   const ctx=new Context(),root=mkdtempSync(join(tmpdir(),'assembler-native-')),requests=[],errors=[]
   try {
     await ctx.plugin(SystemPrompt,{includeHarnessIdentity:false,personaPrefix:'OFFICIAL'})
-    for(const name of ['session','agent','session-projection','llm','tools','tool-executor-native','agent-loop'])await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),name==='agent-loop'?{agents:[]}:{})
+    for(const name of agentLoopPlugins(require))await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)),{})
     ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) })
     ctx.on('agent/error',e=>errors.push(e.error))
     class Provider extends llm.LlmAdapter {
@@ -71,11 +84,22 @@ for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHi
     agent.followup(llm.createUserMessage({content:[{type:'text',text:'FAILED'}],source:{kind:'user'}}))
     await agent.whenIdle();assert.equal(requests.length,0);assert.equal(errors.length,1);errors.length=0
     await turn('ONE')
-    assert.match(textOf(requests[0].find(m=>m.role==='system')),/^FIRST\n\nOFFICIAL$/)
-    assert.deepEqual(requests[0].slice(-3).map(textOf),['ONE','Current runtime context. This snapshot supersedes earlier runtime-context snapshots.\n\nDOCK','REMINDER'])
+    assert.match(textOf(requests[0].find(m=>m.role==='system')).trim(),/^FIRST\n{1,2}OFFICIAL$/)
+    // alpha3 requeues the failed claim before accepting the next input.
+    const requeued = /^(?:0\.2\.3-alpha\.3|0\.3\.0-rc\.[0-9]+)$/.test(require('@deepseek-ai/dsh-agent-loop/package.json').version)
+    if (requeued) {
+      assert.equal(textOf(requests[0].at(-3)), 'FAILED')
+      assert.equal(textOf(requests[1].at(-2)), 'ONE')
+    }
+    assert.deepEqual(requests[0].slice(-3).map(message => message.source.kind === 'runtime-context'
+      ? message.source.sections.map(section => section.text) : textOf(message)), [requeued ? 'FAILED' : 'ONE', ['DOCK'], 'REMINDER'])
+    if (requeued) requests.shift()
+    const systemWrites = () => agent.session.snapshotEvents().filter(event => event.type === 'system/message').length
+    const beforeRepeat = systemWrites()
     await turn('TWO')
+    assert.equal(systemWrites(), beforeRepeat, 'unchanged instructions reuse the committed system head')
     assert.equal(agent.session.snapshotEvents().filter(e=>e.type==='user/message'&&e.data.source?.kind==='runtime-context').length,1)
-    assert.equal(requests[1].filter(m=>textOf(m)==='REMINDER').length,2)
+    assert.equal(requests[1].filter(m=>textOf(m)==='REMINDER').length,requeued ? 3 : 2)
     assert.ok(!agent.session.snapshotEvents().some(e=>e.type==='request/assembly'))
     const noNative={...p,rules:p.rules.map(r=>r.kind==='native-system'?{...r,enabled:false}:r)}
     face.store.applySnapshot('native',noNative); location='PIER';await turn('THREE')
@@ -88,10 +112,14 @@ for(const inHistory of [false,true])test(`standard install on stock rc.2: ${inHi
     assert.ok(requests[3].some(m=>textOf(m).includes('Earlier runtime-context snapshots no longer apply.')))
     const stored=readFileSync(face.store.path)
     await installed.dispose();await turn('FIVE')
-    assert.equal(textOf(requests[4].filter(m=>m.role==='system').at(-1)),'OFFICIAL')
+    const restoredPrompt = requests[4].filter(message => message.role === 'system').at(-1)
+    if (restoredPrompt.source.sections) {
+      assert.equal(restoredPrompt.source.reset, true)
+      assert.deepEqual(restoredPrompt.source.sections.map(part => restoredPrompt.content[part.contentIndex].text), ['OFFICIAL'])
+    } else assert.equal(textOf(restoredPrompt), 'OFFICIAL')
     assert.deepEqual(readFileSync(join(root,'assembly-presets.json')),stored)
-    assert.equal(requests[4].filter(m=>textOf(m)==='REMINDER').length,4)
-    const restored=sessions.Session.fromRestore(agent.id,structuredClone(agent.session.snapshotEvents()),agent.session.header,sessions.SessionLogOffset(0),'detached')
+    assert.equal(requests[4].filter(m=>textOf(m)==='REMINDER').length,requeued ? 5 : 4)
+    const restored=replaySession(ctx.sessions, ctx.get('sessionData'), {meta: agent.session.header, events: structuredClone(agent.session.snapshotEvents())})
     assert.deepEqual(restored.deriveMessages(),agent.session.deriveMessages())
   }finally{await ctx.fiber.dispose();rmSync(root,{recursive:true,force:true})}
 })
@@ -135,7 +163,7 @@ for (const inHistory of [false, true]) test(`native preset ordering uses public 
   const ctx = new Context(), root = mkdtempSync(join(tmpdir(), 'native-order-host-')), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'OFFICIAL' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of agentLoopPlugins(require)) await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     ctx.provide('sessionController', { inspect: id => ({ events: ctx.sessions.get(id).snapshotEvents() }) }); ctx.on('agent/error', e => errors.push(e.error))
     class Provider extends llm.LlmAdapter {
       async resolveModel(provider, id) { return { provider, id, name: id, ...inHistory ? { systemPromptUpdate: 'in-history' } : {} } }
@@ -156,7 +184,7 @@ for (const inHistory of [false, true]) test(`native preset ordering uses public 
     const agent = (await ctx.agents.create({ sessionId: 'ordered', agentOptions: { provider: 'offline', model: 'offline' } })).agent
     const turn = async text => { agent.followup(llm.createUserMessage({ content: [{ type: 'text', text }], source: { kind: 'user' } })); await agent.whenIdle(); assert.deepEqual(errors, []) }
     await turn('ONE')
-    assert.match(textOf(requests[0][0]), /OFFICIAL\n\nOPEN$/)
+    assert.match(textOf(requests[0][0]), /OFFICIAL\n{1,2}OPEN$/)
     assert.deepEqual(requests[0].slice(1).map(textOf), ['MIDDLE', 'ONE', 'CLOSE'])
     assert.deepEqual(requests[0].slice(1).map(m => m.role), ['user', 'user', 'user'])
     assert.deepEqual(requests[0].slice(1).map(m => m.source.kind), ['dsh-prompt-assembler', 'user', 'dsh-prompt-assembler'])
@@ -172,7 +200,7 @@ for (const inHistory of [false, true]) test(`native preset ordering uses public 
     prompts = [{ identifier: 's', enabled: true, role: 'system', content: 'ROLE SYSTEM' }, { identifier: 'u', enabled: true, role: 'user', content: 'ROLE USER' }]
     await turn('THREE')
     assert.match(textOf(requests[2][0]), /ROLE SYSTEM$/)
-    assert.equal(requests[2].at(-1).role, 'user'); assert.match(textOf(requests[2].at(-1)), /ROLE USER$/)
+    assert.equal(requests[2].at(-1).role, 'user'); assert.equal(requests[2].at(-1).source.sections.at(-1).text, 'ROLE USER')
     assert.ok(!agent.session.snapshotEvents().some(e => e.type === 'request/assembly'))
   } finally { await ctx.fiber.dispose(); rmSync(root, { recursive: true, force: true }) }
 })

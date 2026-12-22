@@ -1,3 +1,4 @@
+import { agentLoopPlugins } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -33,17 +34,17 @@ async function host(root, withCore, run) {
   const ctx = new Context(), directory = mkdtempSync(join(tmpdir(), 'history-integrated-')), requests = [], errors = [], routes = []
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'INTEGRATION SYSTEM' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop', 'session-query', 'typert-registry', 'api-remote-access', 'api-gateway']) {
-      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of [...agentLoopPlugins(require), 'session-query', 'typert-registry', 'api-remote-access', 'api-gateway']) {
+      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     }
     // Mount the real public SessionController, not an inspect stub. Unused UI/file
     // capabilities are inert fixtures and cannot access native files or services.
     ctx.provide('agentDefaultModel', { currentSelection: () => ({ provider: 'offline', model: 'offline' }) })
     ctx.provide('attachments', { imageLimits: { maxImageBytes: 1024 } })
     ctx.provide('fileUploads', { registerAgentResolver: () => () => {} })
-    ctx.provide('fs', {})
+    ctx.provide('fs', { resolve: path => path, processPath: path => path })
     ctx.provide('workspaceRegistry', { archivedSessionIds: [], list: () => [], get: () => undefined })
-    await ctx.plugin((await load('dsh-api-session-controller')).SessionController, { nativeOpen: false })
+    await ctx.plugin((await load('dsh-api-session-controller')).SessionController, {})
     ctx.provide('webServer', { register(route) { routes.push(route); return () => { routes.splice(routes.indexOf(route), 1) } } })
     ctx.on('agent/error', event => errors.push(event.error))
     class Offline extends llm.LlmAdapter {

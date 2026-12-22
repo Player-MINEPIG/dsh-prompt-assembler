@@ -1,3 +1,6 @@
+import { agentLoopPlugins } from './agent-loop-plugins.mjs'
+import { replaySession } from '../src/session-reader.js'
+import { forkSession } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -22,8 +25,8 @@ async function host(run) {
   const ctx = new Context(), requests = [], errors = []
   try {
     await ctx.plugin(SystemPrompt, { includeHarnessIdentity: false, personaPrefix: 'FIXTURE' })
-    for (const name of ['session', 'agent', 'session-projection', 'llm', 'tools', 'tool-executor-native', 'agent-loop']) {
-      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), name === 'agent-loop' ? { agents: [] } : {})
+    for (const name of agentLoopPlugins(require)) {
+      await ctx.plugin(((await load(`dsh-${name}`)).default ?? await load(`dsh-${name}`)), {})
     }
     ctx.on('agent/error', event => errors.push(event.error))
     class Offline extends llm.LlmAdapter {
@@ -73,10 +76,10 @@ test('native empty-system replacement hides only selected old injection, preserv
   assert.deepEqual(sent.filter(m => text(m) === 'IDENTICAL TEXT').map(m => m.source.kind), ['user'])
   assert.equal(sent.filter(m => text(m) === 'CURRENT INJECTION').length, 1)
   assert.deepEqual(sent.filter(m => ['user', 'assistant'].includes(m.role)).map(m => m.role), ['user', 'assistant', 'user', 'assistant', 'user', 'user'])
-  const fork = ctx.sessions.fork(session, undefined, 'history-child')
+  const fork = await forkSession(ctx, session, 'history-child')
   assert.deepEqual(fork.deriveMessages(), session.deriveMessages())
   // JSON replay uses the public Session constructor; this is not disk Host restart acceptance.
-  const restored = sessionModule.Session.create('history-replay', JSON.parse(JSON.stringify(session.snapshotEvents())))
+  const restored = replaySession(ctx.sessions, ctx.get('sessionData'), { meta: session.header, events: JSON.parse(JSON.stringify(session.snapshotEvents())) })
   assert.deepEqual(restored.deriveMessages(), session.deriveMessages())
   // An explicit user-message replacement can restore this original injection.
   session.append('user/message', injected.data, {

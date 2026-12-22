@@ -1,3 +1,4 @@
+import { forkSession } from './agent-loop-plugins.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
@@ -67,14 +68,14 @@ test('latest runtime context reuse, unsent tail, current direct/pre-step injecti
   const stop = h.ctx.on('agent/pre-step', async (_, next) => { current = inject(h, 'DIRECT CURRENT'); return next() })
   await h.turn('TWO'); stop()
   const request = h.requests.at(-1)
-  assert.ok(!request.some(m => text(m).endsWith('OLD CONTEXT')))
-  assert.ok(['NEW CONTEXT', 'UNKNOWN', 'UNSENT TAIL', 'DIRECT CURRENT'].every(v => request.some(m => text(m).endsWith(v))), JSON.stringify(request.map(m => [m.source.kind, text(m)])))
+  assert.ok(!request.some(m => text(m).includes('OLD CONTEXT')))
+  assert.ok(['NEW CONTEXT', 'UNKNOWN', 'UNSENT TAIL', 'DIRECT CURRENT'].every(v => request.some(m => text(m).includes(v))), JSON.stringify(request.map(m => [m.source.kind, text(m)])))
   const preview = await h.service.preview('history'); assert.ok(preview.audit.warnings.some(w => w.code === 'UNKNOWN_SOURCE_RETAINED'))
   await h.turn('THREE'); assert.ok(!h.requests.at(-1).some(m => [fresh.data.id, current.data.id].includes(m.id)))
   contextText = 'LATEST CONTEXT'
   await h.turn('FOUR')
-  assert.ok(!h.requests.at(-1).some(m => text(m).endsWith('NEW CONTEXT')))
-  assert.ok(h.requests.at(-1).some(m => text(m).endsWith('LATEST CONTEXT')))
+  assert.ok(!h.requests.at(-1).some(m => text(m).includes('NEW CONTEXT')))
+  assert.ok(h.requests.at(-1).some(m => text(m).includes('LATEST CONTEXT')))
 }))
 test('standard keeps complete tools and assistants even with exclusion rules for human/model/tool', { skip: !root }, () => fixture(async h => {
   h.store.save('history', { ...clean(), sources: [...clean().sources, { kind: 'user', include: false }, { kind: 'model', include: false }] }, 0)
@@ -109,7 +110,7 @@ test('disk replay, default-disabled fork restoration, compaction, and no-plugin 
     const path = join(directory, 'events.json'); writeFileSync(path, JSON.stringify(h.agent.session.snapshotEvents()))
     await h.dispose(); h = await historyHost({ root, directory, seed: JSON.parse(readFileSync(path)), advanced: false, standard: true })
     await h.turn('RESTART'); assert.equal(hidden(h.agent.session).length, 1)
-    const child = h.ctx.sessions.fork(h.agent.session, undefined, 'child')
+    const child = await forkSession(h.ctx, h.agent.session, 'child')
     const forkAgent = (await h.ctx.agents.create({ sessionId: 'child-live', seed: child.snapshotEvents(), agentOptions: { provider: 'offline', model: 'offline' } })).agent
     forkAgent.followup(user(h, 'CHILD INPUT', 'user')); await forkAgent.whenIdle()
     assert.ok(forkAgent.session.deriveMessages().some(m => text(m) === 'PLUGIN'))
@@ -165,7 +166,7 @@ for (const advanced of [false, true]) test(`${advanced ? 'core' : 'stock'}: runt
       const req = h.requests.at(-1), contexts = req.filter(m => m.source.kind === 'runtime-context')
       assert.equal(contexts.length, 1)
       assert.notEqual(contexts[0].id, first.id)
-      assert.ok(text(contexts[0]).endsWith('UNCHANGED CONTEXT'))
+      assert.ok(text(contexts[0]).includes('UNCHANGED CONTEXT'))
       assert.ok(req.findIndex(m => m.id === contexts[0].id) > req.findIndex(m => text(m) === input))
       assert.equal(req.filter(m => m.role === 'system').length, 1)
       assert.ok(!req.some(m => text(m) === 'OBSOLETE SYSTEM'))

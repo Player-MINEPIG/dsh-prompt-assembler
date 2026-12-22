@@ -1,4 +1,4 @@
-import { createSessionReader } from '../session-reader.js'
+import { createSessionReader, replaySession } from '../session-reader.js'
 import { presetHistoryStore } from './preset-store.js'
 import { createDeveloperMessage } from '@deepseek-ai/dsh-llm'
 import { HistoryPolicyStore, createHistoryPolicyService, createHistoryPolicyHandler, registerStandardHistoryPolicy } from '../history-policy.js'
@@ -17,7 +17,7 @@ export function connectHistoryPolicy(ctx, { runtime, storageDir }) {
   const readContext = async id => {
     const record = await inspect(id), sessions = ctx.get('sessions')
     const agent = ctx.get('agents')?.get(id)
-    const session = agent?.session ?? sessions.get(id) ?? sessions.prepare(id, { seed: record.events, meta: record.meta, inheritedEventCount: record.inheritedEventCount, eventState: 'detached' })
+    const session = agent?.session ?? sessions.get(id) ?? replaySession(sessions, ctx.get('sessionData'), record)
     return { nodes: [...session.surface.nodes], messages: session.deriveMessages(), events: record.events,
       currentStepSeq: agent?.status === 'running' ? record.events.findLast(e => e.type === 'step/start')?.seq ?? Infinity : Infinity }
   }
