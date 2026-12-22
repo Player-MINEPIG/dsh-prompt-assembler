@@ -4,20 +4,21 @@
 
 支持 DSH 0.3.0 的数字编号 RC，包括搭配 Cordis 4.2.1 的 RC4。0.3.0 正式版需另行验证。
 
+后续版本仅通过 GitHub Releases 分发预构建安装包；npm 包为历史版本。
 新版仅支持标准版公开接口。进阶扩展冻结在 Assembler `1.1.0` / DSH `0.2.0-rc.2`，不承诺后续 DSH 适配，不随新版发布核心改动。
 
-`dsh-prompt-assembler` 1.2.2 是面向 **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.N`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
+`dsh-prompt-assembler` 1.2.3 是面向 **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.N`** 的独立提示词装配插件，也提供可组合的装配库。插件自己管理策略存储、来源注册、请求钩子、安全 API 和界面；无需安装 [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) 或 [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager)。来源继续拥有正文、资源、解析语法与读取权限，DSH durable history 继续作为会话历史的权威记录。
 
-标准版 1.2.2 支持 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-`，要求 Node ≥24.9。alpha.3 请安装从本源码构建的包，使用宿主提供的 Cordis 4.2.0-alpha.2。在 0.3.0-rc.1 上使用 Node `^24.22.3 || >=26.13.1` 和宿主的 Cordis 4.2.0（RC4 为 4.2.1），运行 `npm ci && npm run build && npm pack` 后安装生成的 tgz。冷预览通过宿主提供的 session、session-data 和 session-store 模块在内存中回放事件，不打开持久化写入。下方 1.2.0 下载示例适用于 0.2.2 系列。
+标准版 1.2.3 支持 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-`，要求 Node ≥24.9。alpha.3 使用宿主提供的 Cordis 4.2.0-alpha.2；0.3 RC 使用对应宿主要求的 Node 版本（RC1/RC4 验证使用 Node 24）及 Cordis（RC1 为 4.2.0，RC4 为 4.2.1）。冷预览通过宿主提供的 session、session-data 和 session-store 模块在内存中回放事件，不打开持久化写入。下方 Release 附件适用于上述兼容范围。已实际核对 RC1 和 RC4；更高数字 RC 通过准入规则，但需运行验证。
 
 ## 快速开始 / Quick start
 
-准备已可运行的 DSH **`0.2.2-rc.1`** Host，使用 Node **`>=24.9.0`**。以下流程使用标准版，无需 Tavern、Memory Manager 或 core addon。
+准备兼容范围内的 DSH Host；0.3 RC 使用宿主要求的 Node 版本和 Cordis 版本。以下流程使用标准版，无需 Tavern、Memory Manager 或 core addon。
 
 1. 在 DSH 的 **插件 → 添加插件** 中输入以下 Release 附件直链，安装并启用独立 Assembler。
 
    ```text
-   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.0/dsh-prompt-assembler-1.2.0.tgz
+   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.3/dsh-prompt-assembler-1.2.3.tgz
    ```
 
 2. 重新启动 Host，打开一个会话，再进入 **插件 → 已安装插件 → dsh-prompt-assembler → 配置当前会话**。尚未发送第一条消息的空白会话也可使用。
@@ -27,7 +28,7 @@
 
 **保存规则** 只更新策略库；修改后须重新应用才影响后续请求。安装本身不应用策略，没有全局默认策略。完整操作见[使用说明](docs/USAGE.md)；标准历史清理的轨迹显示限制见[已知缺陷](docs/HISTORY_POLICY.md#官方轨迹显示限制)。
 
-[v1.2.0 Release](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.0) 提供预构建 `.tgz`，通过 GitHub 安装不需要先发布 npm 包。GUI 接受附件直链，不接受 Release 网页地址，也不会从仓库地址自动寻找附件。源码安装可使用 `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.0`；`#main` 仅用于跟随开发。标准安装、升级与旧进阶版边界见[安装说明](docs/INSTALLATION.md)。进阶策略要求可选 addon 与准备后的协议 1 核心，缺任一返回 409，见[两种后端](docs/BACKENDS.md)。纯装配库需要 Node **`>=24.9.0`**。
+[v1.2.3 Release](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.3) 提供预构建 `.tgz`，通过 GitHub 安装不需要先发布 npm 包。GUI 接受附件直链，不接受 Release 网页地址，也不会从仓库地址自动寻找附件。源码安装可使用 `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.3`；`#main` 仅用于跟随开发。标准安装、升级与旧进阶版边界见[安装说明](docs/INSTALLATION.md)。进阶策略要求可选 addon 与准备后的协议 1 核心，缺任一返回 409，见[两种后端](docs/BACKENDS.md)。纯装配库需要 Node **`>=24.9.0`**。
 
 ## 来源与第三方扩展
 

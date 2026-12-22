@@ -4,20 +4,21 @@
 
 Numeric DSH 0.3.0 RCs are admitted, including RC4 with Cordis 4.2.1. The final 0.3.0 release needs separate verification.
 
+New prebuilt packages are distributed through GitHub Releases only; npm packages are legacy versions.
 New versions support Standard through public interfaces only. Advanced is frozen at Assembler `1.1.0` / DSH `0.2.0-rc.2`, with no commitment to later DSH versions and no core changes released with new versions.
 
-`dsh-prompt-assembler` 1.2.2 is a standalone prompt assembly plugin for **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.N`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
+`dsh-prompt-assembler` 1.2.3 is a standalone prompt assembly plugin for **DSH `0.2.2-rc.1` / `0.2.3-alpha.3` / `0.3.0-rc.N`**, with composable library APIs. The plugin owns its strategy store, registry, request hook, secure API and UI. [Tavern](https://github.com/Player-MINEPIG/dsh-tavern) and [Memory Manager](https://github.com/Player-MINEPIG/dsh-memory-manager) are optional sources. Sources retain ownership of content, resources, syntax and read permissions; DSH durable history remains authoritative for session history.
 
-Standard 1.2.2 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-` on Node ≥24.9. For alpha.3 use a package built from this source with Cordis 4.2.0-alpha.2. For 0.3.0-rc.1 use Node `^24.22.3 || >=26.13.1` and the Host’s Cordis 4.2.0 (4.2.1 on RC4). Run `npm ci && npm run build && npm pack` and install the generated tgz. Cold previews replay events in memory using the Host’s session, session-data and session-store modules without opening a persistent writer. The 1.2.0 download below targets the 0.2.2 line.
+Standard 1.2.3 supports `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.3 || >=0.3.0-rc.0 <0.3.0-rc.-` on Node ≥24.9. For alpha.3 use the Host’s Cordis 4.2.0-alpha.2. For numeric 0.3 RCs use the Node and Cordis versions required by the Host (RC1/RC4 verified with Node 24, Cordis 4.2.0/4.2.1 respectively). Cold previews replay events in memory using the Host’s session, session-data and session-store modules without opening a persistent writer. The Release attachment below targets the declared compatibility range. RC1 and RC4 were checked on real Hosts; additional numeric RCs are admitted by policy and require runtime verification.
 
 ## Quick start
 
-Start with a working DSH **`0.2.2-rc.1`** Host using Node **`>=24.9.0`**. This walkthrough uses Standard mode and requires no Tavern, Memory Manager or core addon.
+Start with a working DSH Host within the declared compatibility range, using the Node version required by that Host. This walkthrough uses Standard mode and requires no Tavern, Memory Manager or core addon.
 
 1. Open **Plugins → Add plugin** in DSH. Enter this Release asset URL, then install and enable the independent Assembler.
 
    ```text
-   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.0/dsh-prompt-assembler-1.2.0.tgz
+   https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/download/v1.2.3/dsh-prompt-assembler-1.2.3.tgz
    ```
 
 2. Restart the Host, open a session, then go to **Plugins → Installed plugins → dsh-prompt-assembler → Configure current session**. A blank session before its first message also works.
@@ -27,7 +28,7 @@ Start with a working DSH **`0.2.2-rc.1`** Host using Node **`>=24.9.0`**. This w
 
 **Save rules** only updates the library; reapply changes to affect subsequent requests. Installation does not apply a strategy, and there is no global default. See [usage](docs/USAGE_en.md) for the full workflow and the [known limitation](docs/HISTORY_POLICY_en.md#official-trajectory-display-limitation) for standard cleanup's trajectory display behavior.
 
-[Release v1.2.0](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.0) provides the prebuilt `.tgz`. GitHub installation needs no npm publication. The GUI accepts the asset URL, not the Release page, and a repository URL does not select a Release asset. Source installation can use `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.0`; reserve `#main` for development. See [installation](docs/INSTALLATION_en.md) for installation, upgrades and the historical advanced boundary. Advanced strategies require the optional addon and prepared protocol-1 core; missing either returns 409. See [backend behavior](docs/BACKENDS_en.md). Library-only use requires Node **`>=24.9.0`**.
+[Release v1.2.3](https://github.com/Player-MINEPIG/dsh-prompt-assembler/releases/tag/v1.2.3) provides the prebuilt `.tgz`. GitHub installation needs no npm publication. The GUI accepts the asset URL, not the Release page, and a repository URL does not select a Release asset. Source installation can use `github:Player-MINEPIG/dsh-prompt-assembler#v1.2.3`; reserve `#main` for development. See [installation](docs/INSTALLATION_en.md) for installation, upgrades and the historical advanced boundary. Advanced strategies require the optional addon and prepared protocol-1 core; missing either returns 409. See [backend behavior](docs/BACKENDS_en.md). Library-only use requires Node **`>=24.9.0`**.
 
 ## Sources and third-party extensions
 

@@ -1,5 +1,15 @@
 # Changelog / 变更记录
 
+## 1.2.3 — DSH 0.3.0 RC compatibility
+
+- 支持数字编号 `0.3.0-rc.N`，已验证 RC1 与 RC4 准入和 RC4 联合宿主启动；正式版及未来 RC 的实际执行仍需单独验证。
+- 保留原先 0.2.2 与 0.2.3-alpha.3 兼容声明；0.3 RC 使用宿主的 session 存储接口进行只读冷预览。
+- 仅通过 GitHub Release 发布预构建包，不发布 npm。
+
+- Support numeric DSH 0.3.0 RCs; verified RC1 and RC4 admission and RC4 joint Host startup. The final release and future RC runtime behavior require separate verification.
+- Retain the existing 0.2.2 and 0.2.3-alpha.3 compatibility declarations and use Host session storage for read-only cold previews on 0.3 RC.
+- Distribute the prebuilt package through GitHub Releases only.
+
 ## 1.2.0 — DSH 0.2.2-rc.1 compatibility
 
 - Targets DSH >=0.2.2-rc.1 <0.2.3-0, Cordis 4.1.0 and Node >=24.9.0.
